@@ -51,42 +51,43 @@ impl TreeNode {
 //IMPORTANT!! Submit Code Region Begin(Do not remove this line)
 
 use std::cell::RefCell;
-use std::collections::VecDeque;
 use std::rc::Rc;
 
 impl Solution {
     pub fn is_symmetric(root: Option<Rc<RefCell<TreeNode>>>) -> bool {
-        let mut to_check : VecDeque<Option<Rc<RefCell<TreeNode>>>> = VecDeque::from([root]);
+        let Some(root) = root else {
+            return true;
+        };
 
-        while ! to_check.iter().all(|node| node.is_none()) {
-            let mut children : VecDeque<Option<Rc<RefCell<TreeNode>>>> = VecDeque::new();
+        let (left, right) = {
+            let node = root.borrow();
+            (node.left.clone(), node.right.clone())
+        };
 
-            while let Some(node) = to_check.pop_front() {
-                if let Some(d) = node {
-                    children.push_back(d.borrow().left.clone());
-                    children.push_back(d.borrow().right.clone());
-                } else {
-                    children.push_back(None);
-                    children.push_back(None);
-                }
-            }
+        let mut stack = vec![(left, right)];
 
-            for i in 0..children.len() / 2 {
+        while let Some((left, right)) = stack.pop() {
+            match (left, right) {
+                (None, None) => {}
+                (Some(a), Some(b)) => {
+                    let (a_left, a_right, a_val) = {
+                        let node = a.borrow();
+                        (node.left.clone(), node.right.clone(), node.val)
+                    };
+                    let (b_left, b_right, b_val) = {
+                        let node = b.borrow();
+                        (node.left.clone(), node.right.clone(), node.val)
+                    };
 
-                match (children[i].clone(), children[children.len() -1 -i ].clone()) {
-                    (None, None) => {},
-                    (Some(_), None) | (None, Some(_)) => { return false }
-                    (Some(a), Some(b)) => {
-                        if a.borrow().val != b.borrow().val {
-                            return false;
-                        }
+                    if a_val != b_val {
+                        return false;
                     }
 
-                    _ => return false
+                    stack.push((a_left, b_right));
+                    stack.push((a_right, b_left));
                 }
+                _ => return false,
             }
-            to_check = children;
-
         }
 
         true
